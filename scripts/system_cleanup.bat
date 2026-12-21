@@ -201,8 +201,10 @@ echo   Done.
 for /f "tokens=3" %%a in ('dir /-c "%SystemDrive%\" 2^>nul ^| findstr /C:"bytes free"') do set "SPACE_AFTER=%%a"
 
 :: Calculate freed space
-for /f %%r in ('powershell -NoProfile -Command "try { $freed = [int64]'%SPACE_AFTER%' - [int64]'%SPACE_BEFORE%'; if ($freed -gt 1GB) { '{0:N2}_GB' -f ($freed/1GB) } elseif ($freed -gt 1MB) { '{0:N1}_MB' -f ($freed/1MB) } elseif ($freed -gt 0) { '{0:N0}_KB' -f ($freed/1KB) } else { 'unknown' } } catch { 'unknown' }" 2^>nul') do set "FREED=%%r"
-set "FREED=%FREED:_= %"
+set "FREED_HELPER=%~dp0assets\browser_cleaner_freed_space.ps1"
+if exist "%FREED_HELPER%" (
+    for /f "delims=" %%r in ('powershell -NoProfile -ExecutionPolicy Bypass -File "%FREED_HELPER%" -SpaceBefore "%SPACE_BEFORE%" -SpaceAfter "%SPACE_AFTER%" 2^>nul') do set "FREED=%%r"
+)
 
 echo.
 echo ============================================

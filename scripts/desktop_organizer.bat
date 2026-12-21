@@ -1,4 +1,3 @@
-
 @echo off
 setlocal DisableDelayedExpansion
 title Desktop Organizer

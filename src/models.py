@@ -53,9 +53,11 @@ class RiskLevel(Enum):
     @classmethod
     def from_value(cls, value: str | RiskLevel | None) -> RiskLevel:
         """Parse risk values from metadata, defaulting conservatively."""
-        if isinstance(value, cls):
+        if isinstance(value, RiskLevel):
             return value
-        normalized = (value or cls.MODERATE.value).strip().lower()
+        if not isinstance(value, str) or not value.strip():
+            return cls.MODERATE
+        normalized = value.strip().lower()
         return {
             "safe": cls.SAFE,
             "low": cls.SAFE,

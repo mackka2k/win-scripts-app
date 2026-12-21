@@ -21,7 +21,7 @@ def is_admin() -> bool:
             logger.warning(f"Failed to check admin status: {e}")
             return False
     try:
-        return os.geteuid() == 0  # type: ignore[attr-defined]
+        return bool(os.geteuid() == 0)  # type: ignore[attr-defined]
     except AttributeError:
         return False
 

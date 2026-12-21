@@ -230,8 +230,11 @@ echo   Done.
 :: ---- Calculate freed space ----
 for /f "tokens=3" %%a in ('dir /-c "%LOCALAPPDATA%" 2^>nul ^| findstr /C:"bytes free"') do set "SPACE_AFTER=%%a"
 
-:: Use PowerShell for big-number subtraction and formatting
-for /f %%r in ('powershell -NoProfile -Command "try { $freed = [int64]'%SPACE_AFTER%' - [int64]'%SPACE_BEFORE%'; if ($freed -gt 1GB) { '{0:N2} GB' -f ($freed/1GB) } elseif ($freed -gt 1MB) { '{0:N1} MB' -f ($freed/1MB) } elseif ($freed -gt 0) { '{0:N0} KB' -f ($freed/1KB) } else { 'unknown' } } catch { 'unknown' }" 2^>nul') do set "FREED=%%r"
+:: Use PowerShell helper for big-number subtraction and formatting
+set "FREED_HELPER=%~dp0assets\browser_cleaner_freed_space.ps1"
+if exist "%FREED_HELPER%" (
+    for /f "delims=" %%r in ('powershell -NoProfile -ExecutionPolicy Bypass -File "%FREED_HELPER%" -SpaceBefore "%SPACE_BEFORE%" -SpaceAfter "%SPACE_AFTER%" 2^>nul') do set "FREED=%%r"
+)
 
 echo.
 echo ============================================

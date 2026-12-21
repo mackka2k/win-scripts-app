@@ -122,3 +122,35 @@ def test_main_window_snapshot_geometry_updates_config(
     assert window.config.window.height > 0
     assert window.config.window.last_x is not None
     assert window.config.window.last_y is not None
+
+
+def test_output_console_trims_excess_lines(ctk_root) -> None:
+    from src.ui.components import OutputConsole
+
+    console = OutputConsole(ctk_root, max_lines=5)
+    console.append_many([(f"line-{i}\n", None) for i in range(12)])
+
+    content = console.get("1.0", "end-1c")
+    non_empty = [line for line in content.splitlines() if line]
+    assert len(non_empty) <= 5
+    assert "line-11" in content
+    assert "line-0" not in content
+
+
+def test_risk_level_from_value_handles_all_inputs() -> None:
+    assert RiskLevel.from_value(RiskLevel.DESTRUCTIVE) is RiskLevel.DESTRUCTIVE
+    assert RiskLevel.from_value(None) is RiskLevel.MODERATE
+    assert RiskLevel.from_value("") is RiskLevel.MODERATE
+    assert RiskLevel.from_value("  LOW  ") is RiskLevel.SAFE
+    assert RiskLevel.from_value("high") is RiskLevel.DESTRUCTIVE
+    assert RiskLevel.from_value("unknown-level") is RiskLevel.MODERATE
+
+
+def test_file_watcher_handler_accepts_bytes_paths() -> None:
+    from watchdog.events import FileCreatedEvent
+
+    from src.utils.file_watcher import ScriptFolderHandler
+
+    assert ScriptFolderHandler._is_script(FileCreatedEvent(b"demo.bat")) is True
+    assert ScriptFolderHandler._is_script(FileCreatedEvent(b"readme.txt")) is False
+    assert ScriptFolderHandler._is_script(FileCreatedEvent("demo.ps1")) is True

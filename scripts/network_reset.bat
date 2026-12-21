@@ -67,7 +67,10 @@ netsh advfirewall reset >nul 2>&1
 echo [OK]
 
 echo [7/10] Restarting active network adapters...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Get-NetAdapter -ErrorAction Stop | Where-Object { $_.Status -eq 'Up' } | Restart-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue } catch { }" >nul 2>&1
+set "RESTART_ADAPTERS_SCRIPT=%~dp0assets\network_reset_restart_adapters.ps1"
+if exist "%RESTART_ADAPTERS_SCRIPT%" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%RESTART_ADAPTERS_SCRIPT%" >nul 2>&1
+)
 echo [OK]
 
 echo [8/10] Clearing user proxy settings...

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -52,27 +53,32 @@ class ScriptFolderHandler(FileSystemEventHandler):
         self._debounced = debounced
 
     @staticmethod
-    def _is_script(event: FileSystemEvent) -> bool:
+    def _decode_path(raw: str | bytes) -> str:
+        return os.fsdecode(raw)
+
+    @classmethod
+    def _is_script(cls, event: FileSystemEvent) -> bool:
         if event.is_directory:
             return False
-        return Path(event.src_path).suffix.lower() in SCRIPT_EXTENSIONS
+        return Path(cls._decode_path(event.src_path)).suffix.lower() in SCRIPT_EXTENSIONS
 
     def on_created(self, event: FileSystemEvent) -> None:
         if self._is_script(event):
-            logger.info(f"Script added: {event.src_path}")
+            logger.info(f"Script added: {self._decode_path(event.src_path)}")
             self._debounced.trigger()
 
     def on_deleted(self, event: FileSystemEvent) -> None:
         if self._is_script(event):
-            logger.info(f"Script removed: {event.src_path}")
+            logger.info(f"Script removed: {self._decode_path(event.src_path)}")
             self._debounced.trigger()
 
     def on_moved(self, event: FileSystemEvent) -> None:
         dest = getattr(event, "dest_path", None)
+        dest_str = self._decode_path(dest) if dest is not None else None
         if self._is_script(event) or (
-            dest is not None and Path(dest).suffix.lower() in SCRIPT_EXTENSIONS
+            dest_str is not None and Path(dest_str).suffix.lower() in SCRIPT_EXTENSIONS
         ):
-            logger.info(f"Script moved: {event.src_path} -> {dest}")
+            logger.info(f"Script moved: {self._decode_path(event.src_path)} -> {dest_str}")
             self._debounced.trigger()
 
 

@@ -8,7 +8,7 @@ import sys
 import threading
 from collections.abc import Callable
 from pathlib import Path
-from tkinter import messagebox
+from tkinter import TclError, messagebox
 
 import customtkinter as ctk
 from loguru import logger
@@ -304,8 +304,8 @@ class MainWindow:
         visible_paths = {script.path for script in ordered}
         selected_path = self._selected_script.path if self._selected_script is not None else None
         for i, script in enumerate(ordered):
-            card = self._cards.get(script.path)
-            if card is None:
+            existing_card = self._cards.get(script.path)
+            if existing_card is None:
                 card = ScriptCard(
                     self.scripts_container,
                     script=script,
@@ -315,6 +315,7 @@ class MainWindow:
                 )
                 self._cards[script.path] = card
             else:
+                card = existing_card
                 card.update_script(script)
             card.set_selected(script.path == selected_path)
             card.grid(row=i, column=0, sticky="ew", pady=4, padx=6)
@@ -520,7 +521,7 @@ class MainWindow:
     def _schedule_output_flush(self) -> None:
         try:
             self.root.after(self._OUTPUT_FLUSH_MS, self._flush_output)
-        except RuntimeError:
+        except (RuntimeError, TclError):
             logger.debug("Dropped output flush after root destroyed")
 
     def _flush_output(self) -> None:
@@ -566,6 +567,6 @@ class MainWindow:
     def _on_main_thread(self, fn: Callable[[], None]) -> None:
         try:
             self.root.after(0, fn)
-        except RuntimeError:
+        except (RuntimeError, TclError):
             # Tk root has been destroyed; drop the event.
             logger.debug("Dropped UI event after root destroyed")

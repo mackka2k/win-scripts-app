@@ -268,9 +268,16 @@ class ScriptCard(ctk.CTkFrame):
 
 
 class OutputConsole(ctk.CTkTextbox):
-    """Read-only console with colored status tags."""
+    """Read-only console with colored status tags and bounded line history."""
 
-    def __init__(self, parent: ctk.CTkBaseClass, **kwargs: object) -> None:
+    DEFAULT_MAX_LINES = 5_000
+
+    def __init__(
+        self,
+        parent: ctk.CTkBaseClass,
+        max_lines: int = DEFAULT_MAX_LINES,
+        **kwargs: object,
+    ) -> None:
         kwargs.setdefault("font", (Theme.fonts.family_mono, Theme.fonts.size_small))
         kwargs.setdefault("text_color", Theme.colors.text_primary)
         kwargs.setdefault("fg_color", Theme.colors.bg_secondary)
@@ -279,6 +286,7 @@ class OutputConsole(ctk.CTkTextbox):
         kwargs.setdefault("corner_radius", 10)
         kwargs.setdefault("activate_scrollbars", True)
         super().__init__(parent, **kwargs)
+        self._max_lines = max(1, max_lines)
         self.configure(state="disabled")
         self._textbox.tag_config("error", foreground=Theme.colors.error)
         self._textbox.tag_config("success", foreground=Theme.colors.success)
@@ -298,8 +306,16 @@ class OutputConsole(ctk.CTkTextbox):
                 self.insert("end", text, tag)
             else:
                 self.insert("end", text)
+        self._trim_excess_lines()
         self.see("end")
         self.configure(state="disabled")
+
+    def _trim_excess_lines(self) -> None:
+        # Tk's "end-1c" index yields "<line>.<col>" where line is 1-based.
+        total_lines = int(self._textbox.index("end-1c").split(".", 1)[0])
+        excess = total_lines - self._max_lines
+        if excess > 0:
+            self._textbox.delete("1.0", f"{excess + 1}.0")
 
     def clear(self) -> None:
         self.configure(state="normal")
