@@ -124,8 +124,14 @@ mypy src                  # type check
 
 ```bash
 pip install -e ".[build]"
-python build_exe.py       # produces dist/ScriptLauncher.exe + dist/scripts/
+python build_exe.py
 ```
+
+Output:
+- `dist\ScriptLauncher.exe` (standalone GUI)
+- `dist\scripts\` (copied from `scripts\` so the EXE can discover scripts next to it)
+
+Run `dist\ScriptLauncher.exe`. Keep the `scripts\` folder next to the EXE (or place your `.py`/`.bat`/`.cmd`/`.ps1` files in a `scripts` folder beside it).
 
 ## Security notes
 

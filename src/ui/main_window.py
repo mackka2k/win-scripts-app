@@ -155,18 +155,26 @@ class MainWindow:
 
     def _build_header(self, row: int) -> None:
         frame = ctk.CTkFrame(self.root, fg_color="transparent")
-        frame.grid(row=row, column=0, sticky="ew", padx=20, pady=(18, 8))
+        frame.grid(row=row, column=0, sticky="ew", padx=20, pady=(18, 6))
+        left = ctk.CTkFrame(frame, fg_color="transparent")
+        left.pack(side="left", fill="x", expand=True)
         ctk.CTkLabel(
-            frame,
+            left,
             text="Script Launcher",
             font=(Theme.fonts.family, Theme.fonts.size_title, "bold"),
             text_color=Theme.colors.text_primary,
-        ).pack(side="left")
+        ).pack(anchor="w")
+        ctk.CTkLabel(
+            left,
+            text="Discover, run, and monitor scripts in one place.",
+            font=(Theme.fonts.family, Theme.fonts.size_small),
+            text_color=Theme.colors.text_tertiary,
+        ).pack(anchor="w", pady=(2, 0))
 
     def _build_search(self, row: int) -> None:
         frame = ctk.CTkFrame(self.root, fg_color="transparent")
-        frame.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 10))
-        self.search_bar = SearchBar(frame, on_search=self._on_search)
+        frame.grid(row=row, column=0, sticky="ew", padx=20, pady=(8, 12))
+        self.search_bar = SearchBar(frame, on_search=self._on_search, placeholder="Search by name, category, or description...")
         self.search_bar.pack(fill="x")
 
     def _build_body(self, row: int) -> None:
@@ -182,40 +190,47 @@ class MainWindow:
             label_font=(Theme.fonts.family, Theme.fonts.size_normal, "bold"),
             fg_color=Theme.colors.bg_secondary,
             label_fg_color=Theme.colors.bg_tertiary,
-            corner_radius=0,
+            label_text_color=Theme.colors.text_primary,
+            corner_radius=10,
             border_width=1,
             border_color=Theme.colors.border,
         )
         self.scripts_container.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
         self.scripts_container.grid_columnconfigure(0, weight=1)
 
-        output_frame = ctk.CTkFrame(body, fg_color="transparent")
+        output_frame = ctk.CTkFrame(
+            body,
+            fg_color=Theme.colors.bg_secondary,
+            corner_radius=10,
+            border_width=1,
+            border_color=Theme.colors.border,
+        )
         output_frame.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
         output_frame.grid_rowconfigure(1, weight=1)
         output_frame.grid_columnconfigure(0, weight=1)
 
-        header = ctk.CTkFrame(output_frame, fg_color="transparent")
-        header.grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        header = ctk.CTkFrame(output_frame, fg_color=Theme.colors.bg_tertiary, corner_radius=0)
+        header.grid(row=0, column=0, sticky="ew")
+        header.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
             header,
             text="Output",
             font=(Theme.fonts.family, Theme.fonts.size_normal, "bold"),
             text_color=Theme.colors.text_primary,
-        ).pack(side="left")
+        ).grid(row=0, column=0, sticky="w", padx=12, pady=8)
         ModernButton(
             header,
             text="Clear",
             command=self._clear_output,
-            fg_color=Theme.colors.bg_secondary,
-            hover_color=Theme.colors.bg_hover,
             width=72,
-        ).pack(side="right")
+            height=28,
+        ).grid(row=0, column=1, sticky="e", padx=8, pady=6)
 
-        self.output_console = OutputConsole(output_frame)
-        self.output_console.grid(row=1, column=0, sticky="nsew")
+        self.output_console = OutputConsole(output_frame, border_width=0, corner_radius=0)
+        self.output_console.grid(row=1, column=0, sticky="nsew", padx=10, pady=(10, 0))
 
         self.input_frame = ctk.CTkFrame(output_frame, fg_color="transparent")
-        self.input_frame.grid(row=2, column=0, sticky="ew", pady=(8, 0))
+        self.input_frame.grid(row=2, column=0, sticky="ew", padx=10, pady=10)
         self.input_frame.grid_columnconfigure(0, weight=1)
 
         self.input_entry = ctk.CTkEntry(
@@ -223,10 +238,10 @@ class MainWindow:
             placeholder_text="Type input for the running script...",
             font=(Theme.fonts.family, Theme.fonts.size_normal),
             height=34,
-            fg_color=Theme.colors.bg_secondary,
+            fg_color=Theme.colors.bg_primary,
             border_width=1,
             border_color=Theme.colors.border,
-            corner_radius=0,
+            corner_radius=8,
             state="disabled",
         )
         self.input_entry.grid(row=0, column=0, sticky="ew", padx=(0, 8))
@@ -236,8 +251,6 @@ class MainWindow:
             self.input_frame,
             text="Send",
             command=self._send_input,
-            fg_color=Theme.colors.bg_secondary,
-            hover_color=Theme.colors.bg_hover,
             width=72,
             state="disabled",
         )
@@ -251,16 +264,12 @@ class MainWindow:
             frame,
             text="Refresh",
             command=self.refresh_scripts,
-            fg_color=Theme.colors.bg_secondary,
-            hover_color=Theme.colors.bg_hover,
         ).pack(side="left", padx=(0, 8))
 
         ModernButton(
             frame,
             text="Open Folder",
             command=self._open_scripts_folder,
-            fg_color=Theme.colors.bg_secondary,
-            hover_color=Theme.colors.bg_hover,
         ).pack(side="left", padx=(0, 8))
 
         self.stop_all_btn = ModernButton(
@@ -268,8 +277,9 @@ class MainWindow:
             text="Stop All",
             command=self._stop_all_scripts,
             fg_color=Theme.colors.error,
-            hover_color="#c0392b",
+            hover_color=Theme.colors.error_hover,
             text_color="#ffffff",
+            border_width=0,
             state="disabled",
         )
         self.stop_all_btn.pack(side="right")
@@ -292,6 +302,7 @@ class MainWindow:
         self._hide_empty_scripts_label()
         ordered = sorted(scripts, key=lambda s: (s.category.lower(), s.name.lower()))
         visible_paths = {script.path for script in ordered}
+        selected_path = self._selected_script.path if self._selected_script is not None else None
         for i, script in enumerate(ordered):
             card = self._cards.get(script.path)
             if card is None:
@@ -305,6 +316,7 @@ class MainWindow:
                 self._cards[script.path] = card
             else:
                 card.update_script(script)
+            card.set_selected(script.path == selected_path)
             card.grid(row=i, column=0, sticky="ew", pady=4, padx=6)
             if self.script_executor.is_running(script):
                 card.set_running(True)
@@ -314,6 +326,8 @@ class MainWindow:
 
     def _select_script(self, script: Script) -> None:
         self._selected_script = script
+        for path, card in self._cards.items():
+            card.set_selected(path == script.path)
 
     def _show_empty_scripts_label(self) -> None:
         if self._empty_label is None:

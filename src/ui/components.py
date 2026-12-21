@@ -21,15 +21,17 @@ class ModernButton(ctk.CTkButton):
         **kwargs: object,
     ) -> None:
         kwargs.setdefault("text_color", Theme.colors.text_primary)
+        kwargs.setdefault("fg_color", Theme.colors.bg_secondary)
+        kwargs.setdefault("hover_color", Theme.colors.bg_hover)
+        kwargs.setdefault("border_color", Theme.colors.border)
+        kwargs.setdefault("font", (Theme.fonts.family, Theme.fonts.size_normal))
+        kwargs.setdefault("height", 34)
+        kwargs.setdefault("corner_radius", 8)
+        kwargs.setdefault("border_width", 1)
         super().__init__(
             parent,
             text=text,
             command=command,
-            font=(Theme.fonts.family, Theme.fonts.size_normal),
-            height=34,
-            corner_radius=0,
-            border_width=1,
-            border_color=Theme.colors.border,
             **kwargs,
         )
 
@@ -49,19 +51,18 @@ class ScriptCard(ctk.CTkFrame):
         on_select: Callable[[Script], None] | None = None,
         **kwargs: object,
     ) -> None:
-        super().__init__(
-            parent,
-            fg_color=Theme.colors.bg_secondary,
-            corner_radius=0,
-            border_width=1,
-            border_color=Theme.colors.border,
-            **kwargs,
-        )
+        kwargs.setdefault("fg_color", Theme.colors.bg_secondary)
+        kwargs.setdefault("corner_radius", 10)
+        kwargs.setdefault("border_width", 1)
+        kwargs.setdefault("border_color", Theme.colors.border)
+        super().__init__(parent, **kwargs)
         self.script = script
         self._on_run = on_run
         self._on_cancel = on_cancel
         self._on_select = on_select
         self._wrap_after_id: str | None = None
+        self._selected = False
+        self._default_fg = Theme.colors.bg_secondary
 
         self.grid_columnconfigure(0, weight=0)
         self.grid_columnconfigure(1, weight=1)
@@ -71,27 +72,30 @@ class ScriptCard(ctk.CTkFrame):
         self._icon = ctk.CTkLabel(
             self,
             text=self._icon_for(script.script_type),
-            font=(Theme.fonts.family, 16, "bold"),
+            font=(Theme.fonts.family_mono, Theme.fonts.size_small, "bold"),
             text_color=Theme.colors.accent,
-            width=36,
+            fg_color=Theme.colors.accent_subtle,
+            corner_radius=6,
+            width=42,
+            height=26,
         )
-        self._icon.grid(row=0, column=0, padx=(10, 6), pady=(8, 2), sticky="nw")
+        self._icon.grid(row=0, column=0, padx=(12, 8), pady=(10, 2), sticky="nw")
 
         self._name = ctk.CTkLabel(
             self,
             text=script.name,
-            font=(Theme.fonts.family, Theme.fonts.size_normal, "bold"),
+            font=(Theme.fonts.family, Theme.fonts.size_large, "bold"),
             text_color=Theme.colors.text_primary,
             anchor="w",
         )
-        self._name.grid(row=0, column=1, sticky="ew", padx=4, pady=(8, 2))
+        self._name.grid(row=0, column=1, sticky="ew", padx=4, pady=(10, 2))
 
         if script.description:
             self._desc = ctk.CTkLabel(
                 self,
                 text=script.description,
                 font=(Theme.fonts.family, Theme.fonts.size_normal),
-                text_color=Theme.colors.text_primary,
+                text_color=Theme.colors.text_secondary,
                 anchor="w",
                 justify="left",
                 wraplength=900,
@@ -101,8 +105,8 @@ class ScriptCard(ctk.CTkFrame):
                 column=0,
                 columnspan=3,
                 sticky="ew",
-                padx=10,
-                pady=(4, 8),
+                padx=12,
+                pady=(2, 8),
             )
 
         self._meta_badge = ctk.CTkLabel(
@@ -111,16 +115,16 @@ class ScriptCard(ctk.CTkFrame):
             font=(Theme.fonts.family, Theme.fonts.size_small),
             fg_color=self._risk_color(script.risk_level),
             text_color="#ffffff",
-            corner_radius=0,
+            corner_radius=6,
             padx=8,
-            pady=2,
+            pady=3,
         )
         self._meta_badge.grid(
             row=2,
             column=0,
             columnspan=2,
-            padx=10,
-            pady=(0, 8),
+            padx=12,
+            pady=(0, 10),
             sticky="w",
         )
 
@@ -128,28 +132,48 @@ class ScriptCard(ctk.CTkFrame):
             self,
             text="Run",
             command=self._run_clicked,
-            width=72,
-            height=28,
+            width=78,
+            height=30,
             font=(Theme.fonts.family, Theme.fonts.size_small, "bold"),
             fg_color=Theme.colors.accent,
             hover_color=Theme.colors.accent_hover,
             text_color="#ffffff",
-            corner_radius=0,
-            border_width=1,
-            border_color=Theme.colors.border,
+            corner_radius=8,
+            border_width=0,
         )
-        self._run_btn.grid(row=2, column=2, padx=(6, 10), pady=(0, 8), sticky="e")
+        self._run_btn.grid(row=2, column=2, padx=(6, 12), pady=(0, 10), sticky="e")
         if hasattr(self, "_desc"):
             self.bind("<Configure>", self._schedule_description_wrap)
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
         self._bind_select_handlers()
+
+    def _on_enter(self, _event: object) -> None:
+        if not self._selected:
+            self.configure(fg_color=Theme.colors.bg_tertiary, border_color=Theme.colors.border_strong)
+
+    def _on_leave(self, _event: object) -> None:
+        if not self._selected:
+            self.configure(fg_color=self._default_fg, border_color=Theme.colors.border)
+
+    def set_selected(self, selected: bool) -> None:
+        self._selected = selected
+        if selected:
+            self.configure(fg_color=Theme.colors.bg_selected, border_color=Theme.colors.accent)
+        else:
+            self.configure(fg_color=self._default_fg, border_color=Theme.colors.border)
 
     def _bind_select_handlers(self) -> None:
         if self._on_select is None:
             return
         for widget in (self, self._icon, self._name, self._meta_badge):
             widget.bind("<Button-1>", self._select_clicked)
+            widget.bind("<Enter>", self._on_enter)
+            widget.bind("<Leave>", self._on_leave)
         if hasattr(self, "_desc"):
             self._desc.bind("<Button-1>", self._select_clicked)
+            self._desc.bind("<Enter>", self._on_enter)
+            self._desc.bind("<Leave>", self._on_leave)
 
     def _select_clicked(self, _event: object) -> None:
         if self._on_select is not None:
@@ -217,7 +241,7 @@ class ScriptCard(ctk.CTkFrame):
                 text="Cancel",
                 command=self._cancel_clicked,
                 fg_color=Theme.colors.error,
-                hover_color="#c0392b",
+                hover_color=Theme.colors.error_hover,
                 text_color="#ffffff",
             )
         else:
@@ -247,17 +271,14 @@ class OutputConsole(ctk.CTkTextbox):
     """Read-only console with colored status tags."""
 
     def __init__(self, parent: ctk.CTkBaseClass, **kwargs: object) -> None:
-        super().__init__(
-            parent,
-            font=(Theme.fonts.family_mono, Theme.fonts.size_small),
-            text_color=Theme.colors.text_primary,
-            fg_color=Theme.colors.bg_primary,
-            border_width=1,
-            border_color=Theme.colors.border,
-            corner_radius=0,
-            activate_scrollbars=True,
-            **kwargs,
-        )
+        kwargs.setdefault("font", (Theme.fonts.family_mono, Theme.fonts.size_small))
+        kwargs.setdefault("text_color", Theme.colors.text_primary)
+        kwargs.setdefault("fg_color", Theme.colors.bg_secondary)
+        kwargs.setdefault("border_width", 1)
+        kwargs.setdefault("border_color", Theme.colors.border)
+        kwargs.setdefault("corner_radius", 10)
+        kwargs.setdefault("activate_scrollbars", True)
+        super().__init__(parent, **kwargs)
         self.configure(state="disabled")
         self._textbox.tag_config("error", foreground=Theme.colors.error)
         self._textbox.tag_config("success", foreground=Theme.colors.success)
@@ -297,17 +318,14 @@ class SearchBar(ctk.CTkEntry):
         debounce_ms: int = 180,
         **kwargs: object,
     ) -> None:
-        super().__init__(
-            parent,
-            placeholder_text=placeholder,
-            font=(Theme.fonts.family, Theme.fonts.size_normal),
-            height=36,
-            fg_color=Theme.colors.bg_secondary,
-            border_width=1,
-            border_color=Theme.colors.border,
-            corner_radius=0,
-            **kwargs,
-        )
+        kwargs.setdefault("placeholder_text", placeholder)
+        kwargs.setdefault("font", (Theme.fonts.family, Theme.fonts.size_normal))
+        kwargs.setdefault("height", 38)
+        kwargs.setdefault("fg_color", Theme.colors.bg_secondary)
+        kwargs.setdefault("border_width", 1)
+        kwargs.setdefault("border_color", Theme.colors.border)
+        kwargs.setdefault("corner_radius", 10)
+        super().__init__(parent, **kwargs)
         self._on_search = on_search
         self._debounce_ms = debounce_ms
         self._after_id: str | None = None
@@ -327,13 +345,12 @@ class StatusBar(ctk.CTkFrame):
     """Status bar pinned to the bottom of the window."""
 
     def __init__(self, parent: ctk.CTkBaseClass, **kwargs: object) -> None:
-        super().__init__(
-            parent,
-            height=28,
-            fg_color=Theme.colors.bg_tertiary,
-            corner_radius=0,
-            **kwargs,
-        )
+        kwargs.setdefault("height", 30)
+        kwargs.setdefault("fg_color", Theme.colors.bg_secondary)
+        kwargs.setdefault("corner_radius", 0)
+        kwargs.setdefault("border_width", 1)
+        kwargs.setdefault("border_color", Theme.colors.border)
+        super().__init__(parent, **kwargs)
         self.pack_propagate(False)
 
         self._label = ctk.CTkLabel(
@@ -342,7 +359,7 @@ class StatusBar(ctk.CTkFrame):
             font=(Theme.fonts.family, Theme.fonts.size_small),
             text_color=Theme.colors.text_secondary,
         )
-        self._label.pack(side="left", padx=12)
+        self._label.pack(side="left", padx=14)
 
         self._right = ctk.CTkLabel(
             self,
@@ -350,7 +367,7 @@ class StatusBar(ctk.CTkFrame):
             font=(Theme.fonts.family, Theme.fonts.size_small),
             text_color=Theme.colors.text_tertiary,
         )
-        self._right.pack(side="right", padx=12)
+        self._right.pack(side="right", padx=14)
 
     def set_status(self, text: str, color: str | None = None) -> None:
         self._label.configure(text=text, text_color=color or Theme.colors.text_secondary)

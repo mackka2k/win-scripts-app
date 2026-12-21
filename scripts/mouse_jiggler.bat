@@ -1,17 +1,28 @@
 @echo off
 setlocal EnableExtensions
-title HYPER Teams Status Jiggler - ACTIVE (1s)
-color 0A
+title Teams Status Helper (Mouse Jiggler)
+chcp 65001 >nul 2>&1
 
-echo ===================================================
-echo             HYPER JIGGLER IS ACTIVE
-echo ===================================================
+echo ============================================
+echo    Teams Status Helper (Mouse Jiggler)
+echo ============================================
 echo.
-echo Jiggling mouse 50 pixels EVERY SECOND.
+echo This moves the mouse slightly at an interval to keep your PC active.
+echo Use only if permitted by your workplace/device policy.
 echo.
-echo Press Ctrl+C or close this window to stop.
-echo ===================================================
+echo Controls:
+echo  - Keep this window open while active
+echo  - Press Ctrl+C or close the window to stop
 echo.
 
-:: Launch powershell loop that moves mouse every 1 second
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0assets\mouse_jiggler_inline_1.ps1"
+set "INTERVAL=60"
+set /p "INTERVAL=Seconds between moves (default 60): "
+if "%INTERVAL%"=="" set "INTERVAL=60"
+for /f "delims=0123456789" %%A in ("%INTERVAL%") do set "INTERVAL=60"
+if %INTERVAL% LSS 5 set "INTERVAL=5"
+
+echo.
+echo Running... interval=%INTERVAL%s
+echo.
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0assets\mouse_jiggler_inline_1.ps1" -IntervalSeconds %INTERVAL%
+exit /b %errorlevel%

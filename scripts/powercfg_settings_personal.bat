@@ -1,8 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
-title Asmeniniai Sistemos Nustatymai (Personal Setup)
+title Personal System Setup (Review Before Running)
 chcp 65001 >nul 2>&1
-
 
 set "SCRIPT_BACKUP_TARGETS=registry services power files"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0assets\common_backup.ps1" -ScriptName "%~nx0" -Targets %SCRIPT_BACKUP_TARGETS%
@@ -13,20 +12,35 @@ if errorlevel 1 (
 )
 
 echo ============================================
-echo    Asmeniniai Sistemos Nustatymai
+echo    Personal System Setup (OPINIONATED)
 echo ============================================
 echo.
-for /f "tokens=*" %%a in ('powershell -NoProfile -Command "Get-Date -Format 'HH:mm yyyy/M/d'"') do set datetime=%%a
-echo Dabartinis laikas: %datetime%
+echo WARNING: This script applies the author's personal Windows preferences.
+echo Review/edit the script before use on your PC.
+echo.
+echo It may change:
+echo  - Time zone/region and date-time formats (set to Vilnius/Lithuania)
+echo  - Power settings (AC: no sleep/monitor/disk timeout, hibernate off, USB/Wi-Fi/PCIe tweaks)
+echo  - Services (disables StiSvc, DusmSvc, MapsBroker, edgeupdate)
+echo  - Privacy/UI/Windows Update registry tweaks
+echo  - Temp/prefetch/thumbnail cleanup
+echo.
+for /f "tokens=*" %%a in ('powershell -NoProfile -Command "Get-Date -Format \"HH:mm yyyy-MM-dd\""' 2^>nul) do set "datetime=%%a"
+if defined datetime echo Current time: %datetime%
 echo.
 
-:: 1. Patikrinimas del administratoriaus teisiu
 net session >nul 2>&1
 if %errorLevel% neq 0 (
-    echo [!] KLAIDA: Reikalingos Administratoriaus teises!
-    echo Paleiskite si skripta per Script Launcher kaip Administratoriu.
+    echo [!] ERROR: Administrator privileges are required.
     pause
     exit /b 1
+)
+
+choice /C YN /N /M "Apply these PERSONAL settings now? (Y/N): "
+if errorlevel 2 (
+    echo Cancelled.
+    pause
+    exit /b 0
 )
 
 echo [1/6] Regiono ir Laiko nustatymai...

@@ -1,8 +1,9 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 title Network Reset
+chcp 65001 >nul 2>&1
 
-set "SCRIPT_BACKUP_TARGETS=network firewall"
+set "SCRIPT_BACKUP_TARGETS=registry network firewall"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0assets\common_backup.ps1" -ScriptName "%~nx0" -Targets %SCRIPT_BACKUP_TARGETS%
 if errorlevel 1 (
     echo [!] Backup guard failed.
@@ -11,68 +12,90 @@ if errorlevel 1 (
 )
 
 echo ============================================
-echo    Network Reset Tool
+echo    Network Reset
 echo ============================================
 echo.
-echo This script will completely reset your network settings.
-echo Administrator privileges are required.
+echo This will reset common Windows network settings:
+echo  - Winsock catalog and TCP/IP stack
+echo  - IP release/renew and DNS cache
+echo  - Windows Firewall rules to defaults
+echo  - NetBIOS/ARP caches
+echo  - User proxy settings (HKCU)
+echo  - Restart active network adapters (best effort)
 echo.
-echo WARNING: This will disconnect you from the internet temporarily.
-echo You may need to reconnect to WiFi after completion.
+echo WARNING: You may lose connectivity temporarily.
+echo A reboot is recommended after completion.
 echo.
 
-:: Check for admin privileges
 net session >nul 2>&1
 if %errorLevel% neq 0 (
-    echo ERROR: This script requires administrator privileges.
-    echo Please run as administrator.
+    echo [!] ERROR: Administrator privileges are required.
+    echo     Right-click and run as Administrator, or use the launcher elevation.
     pause
     exit /b 1
 )
 
-echo Press any key to continue or close this window to cancel...
-pause >nul
+choice /C YN /N /M "Continue with network reset? (Y/N): "
+if errorlevel 2 (
+    echo Cancelled.
+    exit /b 0
+)
 
 echo.
-echo Starting network reset...
-echo.
+echo [1/10] Resetting Winsock catalog...
+netsh winsock reset
+echo [OK]
 
-:: Reset IP Configuration
-echo [1/6] Releasing IP configuration...
+echo [2/10] Resetting TCP/IP stack...
+netsh int ip reset
+echo [OK]
+
+echo [3/10] Releasing IP configuration...
 ipconfig /release >nul 2>&1
-echo Done.
+echo [OK]
 
-:: Flush DNS Cache
-echo [2/6] Flushing DNS cache...
-ipconfig /flushdns >nul 2>&1
-echo Done.
-
-:: Reset Winsock
-echo [3/6] Resetting Winsock catalog...
-netsh winsock reset >nul 2>&1
-echo Done.
-
-:: Reset TCP/IP Stack
-echo [4/6] Resetting TCP/IP stack...
-netsh int ip reset >nul 2>&1
-echo Done.
-
-:: Renew IP Configuration
-echo [5/6] Renewing IP configuration...
+echo [4/10] Renewing IP configuration...
 ipconfig /renew >nul 2>&1
-echo Done.
+echo [OK]
 
-:: Reset Firewall
-echo [6/6] Resetting Windows Firewall...
+echo [5/10] Flushing DNS cache...
+ipconfig /flushdns >nul 2>&1
+echo [OK]
+
+echo [6/10] Resetting Windows Firewall to defaults...
 netsh advfirewall reset >nul 2>&1
-echo Done.
+echo [OK]
+
+echo [7/10] Restarting active network adapters...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Get-NetAdapter -ErrorAction Stop | Where-Object { $_.Status -eq 'Up' } | Restart-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue } catch { }" >nul 2>&1
+echo [OK]
+
+echo [8/10] Clearing user proxy settings...
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings" /v "ProxyEnable" /t REG_DWORD /d 0 /f >nul 2>&1
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings" /v "ProxyServer" /f >nul 2>&1
+echo [OK]
+
+echo [9/10] Resetting NetBIOS cache...
+nbtstat -R >nul 2>&1
+nbtstat -RR >nul 2>&1
+echo [OK]
+
+echo [10/10] Clearing ARP cache...
+arp -d * >nul 2>&1
+echo [OK]
 
 echo.
 echo ============================================
-echo    Network Reset Complete!
+echo    Network reset complete
 echo ============================================
 echo.
-echo Your network has been reset successfully.
-echo Please restart your computer for all changes to take effect.
+echo Please reboot your computer for all changes to take effect.
+echo.
+choice /C YN /N /M "Reboot now? (Y/N): "
+if not errorlevel 2 (
+    echo Rebooting in 10 seconds... (close this window to cancel)
+    shutdown /r /t 10 /c "Network Reset completed"
+)
 echo.
 pause
+exit /b 0

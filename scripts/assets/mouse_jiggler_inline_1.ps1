@@ -1,1 +1,18 @@
-$code = '[DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, int dx, int dy, uint dwData, int dwExtraInfo);'; $mouse = Add-Type -MemberDefinition $code -Name 'MJ' -Namespace 'Win32' -PassThru; while ($true) { $mouse::mouse_event(0x0001, 50, 50, 0, 0); Start-Sleep -Milliseconds 100; $mouse::mouse_event(0x0001, -50, -50, 0, 0); Start-Sleep -Seconds 1; }
+param(
+    [int]$IntervalSeconds = 60,
+    [int]$Pixels = 1
+)
+if ($IntervalSeconds -lt 1) { $IntervalSeconds = 1 }
+Add-Type -AssemblyName System.Windows.Forms
+Write-Host "Mouse jiggler active. Interval=${IntervalSeconds}s. Press Ctrl+C to stop."
+try {
+    while ($true) {
+        $pos = [System.Windows.Forms.Cursor]::Position
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(($pos.X + $Pixels), $pos.Y)
+        Start-Sleep -Milliseconds 120
+        [System.Windows.Forms.Cursor]::Position = $pos
+        Start-Sleep -Seconds $IntervalSeconds
+    }
+} catch [System.Management.Automation.PipelineStoppedException] {
+    # Ctrl+C
+}
