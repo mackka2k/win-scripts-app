@@ -4,9 +4,6 @@ A modern, keyboard-friendly GUI for discovering and running Windows scripts
 (`.py`, `.bat`, `.cmd`, `.ps1`) from a single dark-themed window. Built with
 CustomTkinter.
 
-[![CI](https://github.com/yourusername/win-script-launcher/actions/workflows/ci.yml/badge.svg)](https://github.com/yourusername/win-script-launcher/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ## Features
 
@@ -33,8 +30,8 @@ CustomTkinter.
 ## Installation
 
 ```bash
-git clone https://github.com/yourusername/win-script-launcher.git
-cd win-script-launcher
+git clone https://github.com/mackka2k/win-scripts-app.git
+cd win-scripts-app
 pip install -r requirements.txt
 python script_launcher.py
 ```
@@ -93,7 +90,7 @@ settings untouched by scan churn.
 ## Project layout
 
 ```
-win-script-launcher/
+win-scripts-app/
 ├── src/
 │   ├── app.py              # Orchestrator
 │   ├── config.py           # AppConfig + ScriptCache (atomic save)
